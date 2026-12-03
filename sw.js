@@ -1,5 +1,5 @@
 // FlameBook service worker: network first, cached copy only when offline
-const C = "flamebook-v25";
+const C = "flamebook-v26";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(clients.claim()));
 self.addEventListener("fetch", (e) => {
