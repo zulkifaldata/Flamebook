@@ -1,0 +1,16 @@
+# FlameBook: keeps the free Supabase database awake.
+# Put this file on GitHub at:  .github/workflows/keepalive.yml
+# It runs twice a week (Monday and Thursday) and makes one small read.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: "23 4 * * 1,4"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the database
+        run: |
+          curl -fsS "https://yqhvegqrtgtnhjrtjzhi.supabase.co/rest/v1/products?select=id&limit=1" \
+            -H "apikey: sb_publishable_bMPAfVEyj2GVTESsIyw1oA_NrOSnsuZ"
