@@ -3,61 +3,142 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e8590c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>FlameBook</title>
 <style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f6f7f9;color:#1b1f24}
-  main{max-width:420px;margin:0 auto;padding:24px 16px 40px}
-  h1{color:#e8590c;margin:6px 0 16px}h1 small{font-size:12px;color:#6b7280}
-  .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin-bottom:12px}
-  input,select{width:100%;padding:13px;font-size:16px;border:1px solid #d1d5db;border-radius:10px;margin:5px 0;box-sizing:border-box}
-  button{padding:12px 16px;font-size:16px;border:none;border-radius:10px;background:#e8590c;color:#fff;margin:6px 6px 0 0}
+  main{max-width:480px;margin:0 auto;padding:14px 14px 40px}
+  .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .hide{display:none!important}
+  h1{color:#e8590c;margin:10px 0 14px;font-size:24px}h1 small{font-size:12px;color:#6b7280}
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-bottom:12px}
+  .card>strong{display:block;margin-bottom:4px}
+  input,select{width:100%;padding:13px;font-size:16px;border:1px solid #d1d5db;border-radius:10px;margin:5px 0;background:#fff}
+  button{padding:12px 16px;font-size:16px;border:none;border-radius:10px;background:#e8590c;color:#fff;margin:6px 6px 0 0;font-family:inherit}
   button.g{background:#fff;color:#1b1f24;border:1px solid #d1d5db}
-  .msg{min-height:20px;margin-top:8px;font-size:15px;color:#b91c1c}.ok{color:#15803d}.hide{display:none}
-  .s{font-size:13px;color:#6b7280;margin-top:2px}.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #eee}.g3{display:flex;gap:6px}.g3 input{margin:3px 0}li{cursor:pointer;padding:8px 0;border-top:1px solid #eee;list-style:none}ul{padding:0;margin:10px 0 0}
+  .msg{min-height:20px;margin-top:8px;font-size:15px;color:#b91c1c}.msg.ok{color:#15803d}
+  .s{font-size:13px;color:#6b7280;margin-top:2px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eee}
+  .row:first-child{border-top:none}.row strong{white-space:nowrap}.row span{flex:1}
+  .g3{display:flex;gap:6px}.g3 input{margin:3px 0}
+  ul{padding:0;margin:10px 0 0}li{padding:8px 0;border-top:1px solid #eee;list-style:none}
+  /* top bar + side menu */
+  header{position:sticky;top:0;z-index:5;background:#e8590c;color:#fff;display:flex;align-items:center;gap:10px;padding:8px 12px}
+  header button{background:transparent;font-size:26px;padding:2px 10px;margin:0;line-height:1;color:#fff}
+  #ttl{flex:1;font-size:18px;font-weight:700}#bn2{font-size:12px;opacity:.9;max-width:38%}
+  #scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10}
+  #drawer{position:fixed;top:0;left:0;bottom:0;width:270px;max-width:80%;background:#fff;z-index:20;transform:translateX(-102%);transition:transform .2s;overflow:auto}
+  #drawer.open{transform:none}
+  #drawer .top{background:#e8590c;color:#fff;padding:18px 16px;font-size:20px;font-weight:700}#drawer .top small{font-size:12px;font-weight:400;opacity:.9}
+  #drawer .mi{display:block;width:100%;text-align:left;background:#fff;color:#1b1f24;border-radius:0;margin:0;padding:15px 16px;border-bottom:1px solid #f0f0f0}
+  #drawer .mi.on{background:#fff4ec;color:#c2410c;font-weight:700}
+  .scr{display:none}.scr.on{display:block}
+  .seg{display:flex;gap:0;margin-bottom:8px}.seg button{flex:1;margin:0;background:#fff;color:#1b1f24;border:1px solid #d1d5db}
+  .seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0}
+  .seg button.on{background:#e8590c;color:#fff;border-color:#e8590c}
+  .plan b{font-size:18px;color:#c2410c}.plan ul{margin:6px 0 0 18px}.plan li{border:none;list-style:disc;padding:2px 0;font-size:14px}
+  .tag{display:inline-block;font-size:12px;background:#fef3c7;color:#92400e;border-radius:6px;padding:2px 8px;margin-left:6px}
 </style>
 </head>
-<body><main>
-<h1>FlameBook <small>v23</small></h1>
+<body>
+<div id="auth" class="hide"><main>
+  <h1>FlameBook <small>v24</small></h1>
+  <div class="card">
+    <input id="bn" placeholder="Business name (for a new account)">
+    <input id="em" type="email" placeholder="Email" autocomplete="username">
+    <input id="pw" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password">
+    <button id="login">Login</button><button class="g" id="signup">Create account</button>
+    <div class="msg" id="am"></div>
+    <p style="margin:10px 0 0"><a href="#" id="forgot" style="color:#c2410c">Forgot password?</a></p>
+    <p class="hide" id="nl" style="margin:10px 0 0"><a href="#" id="tonew" style="color:#c2410c">New business? Create account</a></p>
+  </div>
+</main></div>
 
-<div id="auth" class="card hide">
-  <input id="bn" placeholder="Business name (for a new account)">
-  <input id="em" type="email" placeholder="Email" autocomplete="username">
-  <input id="pw" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password">
-  <button id="login">Login</button><button class="g" id="signup">Create account</button>
-  <div class="msg" id="am"></div>
-  <p class="hide" id="nl" style="margin:12px 0 0"><a href="#" id="tonew" style="color:#c2410c">New business? Create account</a></p>
-</div>
+<div id="reset" class="hide"><main>
+  <h1>FlameBook <small>v24</small></h1>
+  <div class="card"><strong>Set a new password</strong>
+    <input id="np" type="password" placeholder="New password (min 6 characters)" autocomplete="new-password">
+    <button id="npsave">Save password</button>
+    <div class="msg" id="nm"></div></div>
+</main></div>
 
 <div id="home" class="hide">
-  <div class="card"><strong id="bname"></strong>
-    <button class="g" id="out" style="float:right;margin:0">Logout</button></div>
-  <div class="card" id="dash"></div>
-  <div class="card"><strong>New entry</strong>
-    <select id="ec"></select>
-    <input id="ed" type="date">
-    <div id="el"></div>
-    <input id="ecash" type="number" inputmode="decimal" placeholder="Cash received (Rs)">
-    <button id="esave">Save entry</button><div class="msg" id="em"></div></div>
-  <div class="card"><strong id="ft">Add customer</strong>
-    <input id="cn" placeholder="Customer name">
-    <input id="cp" type="tel" placeholder="Phone (optional)">
-    <select id="ck"><option value="restaurant">Restaurant / business</option><option value="domestic">Domestic</option></select>
-    <div id="rates"></div>
-    <input id="cb" type="number" inputmode="decimal" placeholder="Opening balance owed (Rs)">
-    <button id="save">Add customer</button><button class="g hide" id="cancel">Cancel</button>
-    <div class="msg" id="hm"></div></div>
-  <div class="card"><strong>Customers</strong> <span id="cc"></span>
-    <input id="q" placeholder="Search name or phone"><ul id="cl"></ul></div>
-  <div class="card hide" id="st"></div>
+  <header><button id="mb" aria-label="Menu">&#9776;</button><div id="ttl" class="one">Dashboard</div><div id="bn2" class="one"></div></header>
+  <div id="scrim" class="hide"></div>
+  <nav id="drawer"><div class="top">FlameBook<br><small>v24</small></div></nav>
+  <main>
+    <section id="s_dash" class="scr on">
+      <div class="seg"><button id="rt" class="on">Today</button><button id="rm">This month</button></div>
+      <div class="s one" id="dd"></div>
+      <div class="card" id="dash"></div>
+    </section>
+
+    <section id="s_entry" class="scr">
+      <div class="card"><strong class="one">New entry</strong>
+        <select id="ec"></select>
+        <input id="ed" type="date">
+        <div id="el"></div>
+        <input id="ecash" type="number" inputmode="decimal" placeholder="Cash received (Rs)">
+        <button id="esave">Save entry</button><div class="msg" id="emsg"></div></div>
+    </section>
+
+    <section id="s_cust" class="scr">
+      <div class="card"><strong class="one" id="ft">Add customer</strong>
+        <input id="cn" placeholder="Customer name">
+        <input id="cp" type="tel" placeholder="Phone (optional)">
+        <select id="ck"><option value="restaurant">Restaurant / business</option><option value="domestic">Domestic</option></select>
+        <div id="rates"></div>
+        <input id="cb" type="number" inputmode="decimal" placeholder="Opening balance owed (Rs)">
+        <button id="save">Add customer</button><button class="g hide" id="cancel">Cancel</button>
+        <div class="msg" id="hm"></div></div>
+      <div class="card"><strong class="one">Customers <span id="cc"></span></strong>
+        <input id="q" placeholder="Search name or phone"><ul id="cl"></ul></div>
+    </section>
+
+    <section id="s_stmt" class="scr">
+      <div class="card"><strong class="one">Customer statement</strong>
+        <select id="sc"></select></div>
+      <div class="card" id="sbox"></div>
+    </section>
+
+    <section id="s_plans" class="scr">
+      <div id="plans"></div>
+      <div class="card" id="pay"></div>
+    </section>
+
+    <section id="s_set" class="scr">
+      <div class="card"><strong class="one">Account</strong>
+        <div class="row"><span class="one">Business</span><strong class="one" id="sb"></strong></div>
+        <div class="row"><span class="one">Login email</span><strong class="one" id="se"></strong></div>
+        <div class="row"><span class="one">Version</span><strong>v24</strong></div>
+        <button class="hide" id="inst">Install app on this phone</button>
+        <button class="g" id="out">Logout</button></div>
+    </section>
+  </main>
 </div>
-</main>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
+  /* ---- Edit these in ONE place ---------------------------------------- */
+  const PLANS = [
+    { name: "Basic", price: "Rs 1,500 / branch / month", now: true,
+      items: ["Daily entries: cylinders out, empties back, cash", "Customers with their own rates", "Credit statement for every customer", "Dashboard: sales, cash, credit, cylinders, weight"] },
+    { name: "Standard", price: "Rs 2,500 / branch / month", now: false,
+      items: ["Everything in Basic", "Several branches with one owner view", "Staff logins per branch", "CSV export of your data"] },
+    { name: "Pro", price: "Rs 4,000 / branch / month", now: false,
+      items: ["Everything in Standard", "Daily summary to the owner on WhatsApp", "Day closing and edit history"] }
+  ];
+  const TRIAL = "First 3 months are free for the pilot business.";
+  const PAY = { easypaisa: "", jazzcash: "", bank: "", whatsapp: "" };   // fill in your own account details
+  /* --------------------------------------------------------------------- */
+
   const $ = (i) => document.getElementById(i);
   const say = (id, t, ok) => { $(id).textContent = t || ""; $(id).className = "msg" + (ok ? " ok" : ""); };
-  const view = (a) => { $("auth").classList.toggle("hide", a !== "auth"); $("home").classList.toggle("hide", a !== "home"); };
+  const view = (a) => ["auth", "reset", "home"].forEach((v) => $(v).classList.toggle("hide", v !== a));
   view("auth");
   const seen = () => { try { return localStorage.getItem("fb_seen"); } catch (e) { return null; } };
   const mark = () => { try { localStorage.setItem("fb_seen", "1"); } catch (e) {} };
@@ -67,17 +148,47 @@
     say("am", "Open config.js on GitHub and paste your URL and key there."); throw new Error("config");
   }
   const sb = supabase.createClient(FB.url, FB.key);
-  let biz = null, branch = null;
+  let biz = null, branch = null, products = [], rows = [], ents = [], editing = null, range = "today", recovery = /type=recovery/.test(location.hash);
 
+  /* ---- PWA ---- */
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  let deferred = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; $("inst").classList.remove("hide"); });
+  $("inst").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("inst").classList.add("hide"); };
+
+  /* ---- side menu ---- */
+  const titles = { dash: "Dashboard", entry: "New entry", cust: "Customers", stmt: "Statements", plans: "Plans & payment", set: "Settings" };
+  const closeMenu = () => { $("drawer").classList.remove("open"); $("scrim").classList.add("hide"); };
+  Object.keys(titles).forEach((k) => { const b = document.createElement("button"); b.className = "mi"; b.dataset.s = k; b.textContent = titles[k]; b.onclick = () => show(k); $("drawer").appendChild(b); });
+  $("mb").onclick = () => { $("drawer").classList.add("open"); $("scrim").classList.remove("hide"); };
+  $("scrim").onclick = closeMenu;
+  function show(n) {
+    Object.keys(titles).forEach((k) => $("s_" + k).classList.toggle("on", k === n));
+    $("ttl").textContent = titles[n];
+    document.querySelectorAll("#drawer .mi").forEach((b) => b.classList.toggle("on", b.dataset.s === n));
+    closeMenu(); window.scrollTo(0, 0);
+  }
+
+  /* ---- helpers ---- */
+  const mk = (t, f) => { const b = document.createElement("button"); b.className = "g"; b.textContent = t; b.style.cssText = "padding:6px 12px;font-size:14px;margin:6px 6px 0 0"; b.onclick = f; return b; };
+  const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const rs = (n) => "Rs " + Math.round(n).toLocaleString("en-US");
+  const amt = (e) => e.entry_lines.reduce((t, l) => t + l.delivered * Number(l.rate), 0);
+  const live = (cid) => ents.filter((e) => !e.void && (!cid || e.customer_id === cid));
+  const balOf = (c) => Number(c.opening_balance || 0) + live(c.id).reduce((t, e) => t + amt(e) - Number(e.cash), 0);
+  const short = (p) => p.name.split(" ")[0];
+  const kgOf = (p) => { const m = /(\d+(?:\.\d+)?)\s*kg/i.exec(p.name); return m ? Number(m[1]) : 0; };
+  const line = (box, k, v) => { const r = document.createElement("div"), a = document.createElement("span"), b = document.createElement("strong"); r.className = "row"; a.className = "one"; a.textContent = k; b.textContent = v; r.append(a, b); box.appendChild(r); };
+
+  /* ---- load ---- */
   async function load() {
     const { data: s } = await sb.auth.getSession();
     if (!s.session) return view("auth");
     const { data: b } = await sb.from("businesses").select("id,name").maybeSingle();
     if (!b) { view("auth"); mode("new"); return say("am", "No business on this login yet. Type your business name and tap Create account."); }
-    biz = b; mark(); $("bname").textContent = b.name; view("home"); await initProducts(); list();
+    biz = b; mark(); $("bn2").textContent = b.name; $("sb").textContent = b.name; $("se").textContent = s.session.user.email;
+    view("home"); show("dash"); await initProducts(); await list();
   }
-
-  let products = [], rows = [], editing = null;
 
   async function initProducts() {
     const { data } = await sb.from("products").select("id,name").eq("active", true).order("name");
@@ -92,6 +203,36 @@
     rows = data; await loadEnts(); fillCust(); draw(); dash();
   }
 
+  async function loadEnts() {
+    const { data, error } = await sb.from("entries").select("id,customer_id,entry_date,cash,void,created_at,entry_lines(product_id,delivered,returned,rate)").order("entry_date", { ascending: false }).order("created_at", { ascending: false });
+    if (error) return say("emsg", "Could not load entries: " + error.message);
+    ents = data;
+  }
+
+  /* ---- dashboard ---- */
+  function dash() {
+    const t = today(), inR = (e) => range === "today" ? e.entry_date === t : e.entry_date.slice(0, 7) === t.slice(0, 7);
+    const L = live().filter(inR), box = $("dash"); box.innerHTML = "";
+    $("dd").textContent = range === "today" ? new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+      : new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    line(box, "Sales", rs(L.reduce((s, e) => s + amt(e), 0)));
+    line(box, "Cash received", rs(L.reduce((s, e) => s + Number(e.cash), 0)));
+    line(box, "Total credit owed", rs(rows.reduce((s, c) => s + balOf(c), 0)));
+    let kg = 0;
+    products.forEach((p) => {
+      let d = 0; L.forEach((e) => e.entry_lines.forEach((l) => { if (l.product_id === p.id) d += l.delivered; }));
+      kg += d * kgOf(p); line(box, short(p) + " delivered", String(d));
+    });
+    if (products.some((p) => kgOf(p))) line(box, "Gas weight delivered", Math.round(kg).toLocaleString("en-US") + " kg");
+    products.forEach((p) => {
+      let d = 0, r = 0; live().forEach((e) => e.entry_lines.forEach((l) => { if (l.product_id === p.id) { d += l.delivered; r += l.returned; } }));
+      line(box, short(p) + " empties pending", String(d - r));
+    });
+  }
+  $("rt").onclick = () => { range = "today"; $("rt").classList.add("on"); $("rm").classList.remove("on"); dash(); };
+  $("rm").onclick = () => { range = "month"; $("rm").classList.add("on"); $("rt").classList.remove("on"); dash(); };
+
+  /* ---- customers ---- */
   function draw() {
     const q = $("q").value.trim().toLowerCase();
     const f = rows.filter((c) => !q || c.name.toLowerCase().includes(q) || (c.phone || "").includes(q));
@@ -99,9 +240,9 @@
     f.forEach((c) => {
       const li = document.createElement("li"), a = document.createElement("div"), b = document.createElement("div");
       a.textContent = c.name + (c.phone ? "  -  " + c.phone : ""); b.className = "s";
-      const rt = products.map((p) => { const r = c.customer_rates.find((x) => x.product_id === p.id); return r ? p.name.split(" ")[0] + ": Rs " + r.rate : null; }).filter(Boolean).join("  |  ");
+      const rt = products.map((p) => { const r = c.customer_rates.find((x) => x.product_id === p.id); return r ? short(p) + ": Rs " + r.rate : null; }).filter(Boolean).join("  |  ");
       b.textContent = [c.kind === "domestic" ? "Domestic" : "Restaurant", rt, "Owed: " + rs(balOf(c))].filter(Boolean).join("  |  ");
-      const bt = document.createElement("div"); bt.append(mk("Statement", () => stmt(c)), mk("Edit", () => edit(c))); li.append(a, b, bt); $("cl").appendChild(li);
+      const bt = document.createElement("div"); bt.append(mk("Statement", () => { $("sc").value = c.id; show("stmt"); stmtFor(); }), mk("Edit", () => edit(c))); li.append(a, b, bt); $("cl").appendChild(li);
     });
   }
 
@@ -117,112 +258,6 @@
     c.customer_rates.forEach((r) => { const i = $("r_" + r.product_id); if (i) i.value = r.rate; });
     say("hm", ""); window.scrollTo(0, 0);
   }
-
-  let ents = [];
-  const mk = (t, f) => { const b = document.createElement("button"); b.className = "g"; b.textContent = t; b.style.cssText = "padding:6px 12px;font-size:14px;margin:6px 6px 0 0"; b.onclick = f; return b; };
-  const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-  const rs = (n) => "Rs " + Math.round(n).toLocaleString("en-US");
-  const amt = (e) => e.entry_lines.reduce((t, l) => t + l.delivered * Number(l.rate), 0);
-  const live = (cid) => ents.filter((e) => !e.void && (!cid || e.customer_id === cid));
-  const balOf = (c) => Number(c.opening_balance || 0) + live(c.id).reduce((t, e) => t + amt(e) - Number(e.cash), 0);
-
-  async function loadEnts() {
-    const { data, error } = await sb.from("entries").select("id,customer_id,entry_date,cash,void,created_at,entry_lines(product_id,delivered,returned,rate)").order("entry_date", { ascending: false }).order("created_at", { ascending: false });
-    if (error) return say("em", "Could not load entries: " + error.message);
-    ents = data;
-  }
-
-  function buildEntry() {
-    $("el").innerHTML = ""; $("ed").value = today();
-    products.forEach((p) => {
-      const t = document.createElement("div"); t.className = "s"; t.textContent = p.name + ": delivered | empties back | rate";
-      const g = document.createElement("div"); g.className = "g3";
-      [["ed_", "Out"], ["er_", "Back"], ["ep_", "Rate"]].forEach(([k, ph]) => { const i = document.createElement("input"); i.type = "number"; i.inputMode = "decimal"; i.id = k + p.id; i.placeholder = ph; g.appendChild(i); });
-      $("el").append(t, g);
-    });
-  }
-
-  function fillCust() {
-    const keep = $("ec").value; $("ec").innerHTML = "";
-    rows.forEach((c) => { const o = document.createElement("option"); o.value = c.id; o.textContent = c.name; $("ec").appendChild(o); });
-    if (keep) $("ec").value = keep;
-    fillRates();
-  }
-
-  function fillRates() {
-    const c = rows.find((x) => x.id === $("ec").value);
-    products.forEach((p) => { const r = c && c.customer_rates.find((x) => x.product_id === p.id); $("ep_" + p.id).value = r ? r.rate : ""; });
-  }
-
-  function dash() {
-    const td = live().filter((e) => e.entry_date === today());
-    const pend = products.map((p) => { let d = 0, r = 0; live().forEach((e) => e.entry_lines.forEach((l) => { if (l.product_id === p.id) { d += l.delivered; r += l.returned; } })); return p.name.split(" ")[0] + ": " + (d - r); }).join("  |  ");
-    $("dash").innerHTML = "";
-    [["Today sales", rs(td.reduce((s, e) => s + amt(e), 0))], ["Cash today", rs(td.reduce((s, e) => s + Number(e.cash), 0))], ["Total credit owed", rs(rows.reduce((s, c) => s + balOf(c), 0))], ["Empties pending", pend || "0"]].forEach(([k, v]) => {
-      const r = document.createElement("div"); r.className = "row"; const a = document.createElement("span"), b = document.createElement("strong");
-      a.textContent = k; b.textContent = v; r.append(a, b); $("dash").appendChild(r);
-    });
-  }
-
-  function stmt(c) {
-    const box = $("st"); box.innerHTML = ""; box.classList.remove("hide");
-    const h = document.createElement("strong"); h.textContent = c.name + " - balance " + rs(balOf(c)); box.appendChild(h);
-    const o = document.createElement("div"); o.className = "s"; o.textContent = "Opening balance " + rs(c.opening_balance || 0); box.append(o, mk("Close", () => box.classList.add("hide")));
-    ents.filter((e) => e.customer_id === c.id).forEach((e) => {
-      const r = document.createElement("div"); r.className = "row"; r.style.alignItems = "center";
-      const lines = e.entry_lines.filter((l) => l.delivered || l.returned).map((l) => { const p = products.find((x) => x.id === l.product_id); return (p ? p.name.split(" ")[0] : "?") + " out " + l.delivered + " back " + l.returned; }).join(", ");
-      const t = document.createElement("span"); t.style.fontSize = "14px";
-      t.textContent = e.entry_date + ": " + (lines || "no cylinders") + " | bill " + rs(amt(e)) + " | cash " + rs(e.cash) + (e.void ? " | CANCELLED" : "");
-      r.appendChild(t);
-      if (!e.void) r.appendChild(mk("Cancel", async () => {
-        if (!confirm("Cancel this entry?")) return;
-        const { error } = await sb.from("entries").update({ void: true }).eq("id", e.id);
-        if (error) return say("em", "Could not cancel: " + error.message);
-        await loadEnts(); draw(); dash(); stmt(c);
-      }));
-      box.appendChild(r);
-    });
-    box.scrollIntoView();
-  }
-
-  $("ec").onchange = fillRates;
-  $("esave").onclick = async () => {
-    const cid = $("ec").value; if (!cid) return say("em", "Add a customer first.");
-    const cash = Number($("ecash").value || 0);
-    const lines = products.map((p) => ({ product_id: p.id, delivered: Number($("ed_" + p.id).value || 0), returned: Number($("er_" + p.id).value || 0), rate: Number($("ep_" + p.id).value || 0) }));
-    if ([cash, ...lines.flatMap((l) => [l.delivered, l.returned, l.rate])].some((n) => isNaN(n) || n < 0)) return say("em", "Numbers only, no negatives.");
-    if (lines.some((l) => !Number.isInteger(l.delivered) || !Number.isInteger(l.returned))) return say("em", "Cylinder counts must be whole numbers.");
-    if (!cash && !lines.some((l) => l.delivered || l.returned)) return say("em", "Enter cylinders or cash first.");
-    if (lines.some((l) => l.delivered && !l.rate)) return say("em", "Enter a rate for the delivered cylinders.");
-    say("em", "Saving...", true);
-    const { data, error } = await sb.from("entries").insert({ business_id: biz.id, customer_id: cid, entry_date: $("ed").value || today(), cash }).select("id").single();
-    if (error) return say("em", "Could not save: " + error.message);
-    const { error: e2 } = await sb.from("entry_lines").insert(lines.map((l) => ({ ...l, entry_id: data.id })));
-    if (e2) { await sb.from("entries").delete().eq("id", data.id); return say("em", "Could not save: " + e2.message); }
-    products.forEach((p) => { $("ed_" + p.id).value = ""; $("er_" + p.id).value = ""; }); $("ecash").value = "";
-    say("em", "Entry saved.", true); await loadEnts(); draw(); dash();
-  };
-
-  $("login").onclick = async () => {
-    say("am", "Logging in...", true);
-    const { error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
-    if (error) return say("am", "Login error: " + error.message);
-    say("am", ""); load();
-  };
-
-  $("signup").onclick = async () => {
-    const n = $("bn").value.trim(), e = $("em").value.trim(), p = $("pw").value;
-    if (!n || !e || !p) return say("am", "Fill in business name, email and password.");
-    say("am", "Creating...", true);
-    const { data, error } = await sb.auth.signUp({ email: e, password: p });
-    if (error) {
-      const r = await sb.auth.signInWithPassword({ email: e, password: p });
-      if (r.error) return say("am", "Could not create account: " + error.message);
-    } else if (!data.session) return say("am", "Check your email to confirm, then tap Login.", true);
-    const { data: ex } = await sb.from("businesses").select("id").maybeSingle();
-    if (!ex) { const r = await sb.rpc("create_business", { p_name: n }); if (r.error) return say("am", "Could not create business: " + r.error.message); }
-    say("am", ""); load();
-  };
 
   $("save").onclick = async () => {
     const n = $("cn").value.trim(), bal = Number($("cb").value || 0);
@@ -251,9 +286,135 @@
   $("cancel").onclick = () => { reset(); say("hm", ""); };
   $("q").oninput = draw;
 
+  /* ---- entries ---- */
+  function buildEntry() {
+    $("el").innerHTML = ""; $("ed").value = today();
+    products.forEach((p) => {
+      const t = document.createElement("div"); t.className = "s one"; t.textContent = p.name + ": out | back | rate";
+      const g = document.createElement("div"); g.className = "g3";
+      [["ed_", "Out"], ["er_", "Back"], ["ep_", "Rate"]].forEach(([k, ph]) => { const i = document.createElement("input"); i.type = "number"; i.inputMode = "decimal"; i.id = k + p.id; i.placeholder = ph; g.appendChild(i); });
+      $("el").append(t, g);
+    });
+  }
+
+  function fillCust() {
+    ["ec", "sc"].forEach((id) => {
+      const keep = $(id).value; $(id).innerHTML = "";
+      rows.forEach((c) => { const o = document.createElement("option"); o.value = c.id; o.textContent = c.name; $(id).appendChild(o); });
+      if (keep) $(id).value = keep;
+    });
+    fillRates(); stmtFor();
+  }
+
+  function fillRates() {
+    const c = rows.find((x) => x.id === $("ec").value);
+    products.forEach((p) => { const i = $("ep_" + p.id); if (i) { const r = c && c.customer_rates.find((x) => x.product_id === p.id); i.value = r ? r.rate : ""; } });
+  }
+  $("ec").onchange = fillRates;
+
+  $("esave").onclick = async () => {
+    const cid = $("ec").value; if (!cid) return say("emsg", "Add a customer first.");
+    const cash = Number($("ecash").value || 0);
+    const lines = products.map((p) => ({ product_id: p.id, delivered: Number($("ed_" + p.id).value || 0), returned: Number($("er_" + p.id).value || 0), rate: Number($("ep_" + p.id).value || 0) }));
+    if ([cash, ...lines.flatMap((l) => [l.delivered, l.returned, l.rate])].some((n) => isNaN(n) || n < 0)) return say("emsg", "Numbers only, no negatives.");
+    if (lines.some((l) => !Number.isInteger(l.delivered) || !Number.isInteger(l.returned))) return say("emsg", "Cylinder counts must be whole numbers.");
+    if (!cash && !lines.some((l) => l.delivered || l.returned)) return say("emsg", "Enter cylinders or cash first.");
+    if (lines.some((l) => l.delivered && !l.rate)) return say("emsg", "Enter a rate for the delivered cylinders.");
+    say("emsg", "Saving...", true);
+    const { data, error } = await sb.from("entries").insert({ business_id: biz.id, customer_id: cid, entry_date: $("ed").value || today(), cash }).select("id").single();
+    if (error) return say("emsg", "Could not save: " + error.message);
+    const { error: e2 } = await sb.from("entry_lines").insert(lines.map((l) => ({ ...l, entry_id: data.id })));
+    if (e2) { await sb.from("entries").delete().eq("id", data.id); return say("emsg", "Could not save: " + e2.message); }
+    products.forEach((p) => { $("ed_" + p.id).value = ""; $("er_" + p.id).value = ""; }); $("ecash").value = "";
+    say("emsg", "Entry saved. Balance and dashboard are updated.", true); await loadEnts(); draw(); dash(); stmtFor();
+  };
+
+  /* ---- statements ---- */
+  function stmtFor() { const c = rows.find((x) => x.id === $("sc").value); stmt(c); }
+  function stmt(c) {
+    const box = $("sbox"); box.innerHTML = "";
+    if (!c) { box.textContent = "Add a customer first."; return; }
+    const h = document.createElement("strong"); h.className = "one"; h.style.display = "block"; h.textContent = c.name + " - balance " + rs(balOf(c)); box.appendChild(h);
+    const o = document.createElement("div"); o.className = "s"; o.textContent = "Opening balance " + rs(c.opening_balance || 0); box.appendChild(o);
+    ents.filter((e) => e.customer_id === c.id).forEach((e) => {
+      const r = document.createElement("div"); r.className = "row";
+      const lines = e.entry_lines.filter((l) => l.delivered || l.returned).map((l) => { const p = products.find((x) => x.id === l.product_id); return (p ? short(p) : "?") + " out " + l.delivered + " back " + l.returned; }).join(", ");
+      const t = document.createElement("span"); t.style.fontSize = "14px";
+      t.textContent = e.entry_date + ": " + (lines || "no cylinders") + " | bill " + rs(amt(e)) + " | cash " + rs(e.cash) + (e.void ? " | CANCELLED" : "");
+      r.appendChild(t);
+      if (!e.void) r.appendChild(mk("Cancel", async () => {
+        if (!confirm("Cancel this entry?")) return;
+        const { error } = await sb.from("entries").update({ void: true }).eq("id", e.id);
+        if (error) return say("emsg", "Could not cancel: " + error.message);
+        await loadEnts(); draw(); dash(); stmt(c);
+      }));
+      box.appendChild(r);
+    });
+  }
+  $("sc").onchange = stmtFor;
+
+  /* ---- plans & payment ---- */
+  (function plans() {
+    const wrap = $("plans");
+    const t = document.createElement("div"); t.className = "card"; t.innerHTML = "<strong class='one'>Plans</strong>"; const p0 = document.createElement("div"); p0.className = "s"; p0.textContent = TRIAL; t.appendChild(p0); wrap.appendChild(t);
+    PLANS.forEach((p) => {
+      const c = document.createElement("div"); c.className = "card plan";
+      const h = document.createElement("div"); h.className = "one"; const n = document.createElement("strong"); n.textContent = p.name; h.appendChild(n);
+      if (!p.now) { const g = document.createElement("span"); g.className = "tag"; g.textContent = "Coming soon"; h.appendChild(g); }
+      const pr = document.createElement("b"); pr.className = "one"; pr.style.display = "block"; pr.textContent = p.price;
+      const ul = document.createElement("ul"); p.items.forEach((x) => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); });
+      c.append(h, pr, ul); wrap.appendChild(c);
+    });
+    const b = $("pay"); const h = document.createElement("strong"); h.className = "one"; h.textContent = "How to pay"; b.appendChild(h);
+    [["Easypaisa", PAY.easypaisa], ["JazzCash", PAY.jazzcash], ["Bank transfer", PAY.bank]].forEach(([k, v]) => line(b, k, v || "Ask support"));
+    const s = document.createElement("div"); s.className = "s"; s.style.cssText = "margin-top:8px;line-height:1.5";
+    s.textContent = "1. Send the monthly amount to the account above. 2. Send the payment screenshot with your business name" + (PAY.whatsapp ? " on WhatsApp " + PAY.whatsapp : "") + ". 3. Your plan stays active for the next month.";
+    b.appendChild(s);
+  })();
+
+  /* ---- login / signup / forgot / reset ---- */
+  $("login").onclick = async () => {
+    say("am", "Logging in...", true);
+    const { error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
+    if (error) return say("am", "Login error: " + error.message);
+    say("am", ""); load();
+  };
+
+  $("signup").onclick = async () => {
+    const n = $("bn").value.trim(), e = $("em").value.trim(), p = $("pw").value;
+    if (!n || !e || !p) return say("am", "Fill in business name, email and password.");
+    say("am", "Creating...", true);
+    const { data, error } = await sb.auth.signUp({ email: e, password: p });
+    if (error) {
+      const r = await sb.auth.signInWithPassword({ email: e, password: p });
+      if (r.error) return say("am", "Could not create account: " + error.message);
+    } else if (!data.session) return say("am", "Check your email to confirm, then tap Login.", true);
+    const { data: ex } = await sb.from("businesses").select("id").maybeSingle();
+    if (!ex) { const r = await sb.rpc("create_business", { p_name: n }); if (r.error) return say("am", "Could not create business: " + r.error.message); }
+    say("am", ""); load();
+  };
+
+  $("forgot").onclick = async (e) => {
+    e.preventDefault();
+    const em = $("em").value.trim(); if (!em) return say("am", "Type your email in the Email box first.");
+    say("am", "Sending...", true);
+    const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+    if (error) return say("am", "Could not send: " + error.message);
+    say("am", "If this email has an account, a reset link was sent. Open it on this phone.", true);
+  };
+
+  $("npsave").onclick = async () => {
+    const p = $("np").value; if (p.length < 6) return say("nm", "Use at least 6 characters.");
+    say("nm", "Saving...", true);
+    const { error } = await sb.auth.updateUser({ password: p });
+    if (error) return say("nm", "Could not save: " + error.message);
+    recovery = false; history.replaceState(null, "", location.pathname); $("np").value = ""; say("nm", ""); load();
+  };
+  sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") { recovery = true; view("reset"); } });
+
   $("out").onclick = async () => { await sb.auth.signOut(); biz = null; branch = null; mode("login"); view("auth"); };
   $("tonew").onclick = (e) => { e.preventDefault(); mode("new"); };
-  load();
+  if (recovery) view("reset"); else load();
 </script>
 </body>
 </html>
