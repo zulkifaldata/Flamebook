@@ -41,11 +41,13 @@
   .seg button.on{background:#e8590c;color:#fff;border-color:#e8590c}
   .plan b{font-size:18px;color:#c2410c}.plan ul{margin:6px 0 0 18px}.plan li{border:none;list-style:disc;padding:2px 0;font-size:14px}
   .tag{display:inline-block;font-size:12px;background:#fef3c7;color:#92400e;border-radius:6px;padding:2px 8px;margin-left:6px}
+  #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;max-width:92%;width:max-content;padding:12px 16px;border-radius:12px;color:#fff;font-size:15px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  #toast.t-ok{background:#15803d}#toast.t-bad{background:#b91c1c}
 </style>
 </head>
 <body>
 <div id="auth" class="hide"><main>
-  <h1>FlameBook <small>v24</small></h1>
+  <h1>FlameBook <small>v25</small></h1>
   <div class="card">
     <input id="bn" placeholder="Business name (for a new account)">
     <input id="em" type="email" placeholder="Email" autocomplete="username">
@@ -53,12 +55,13 @@
     <button id="login">Login</button><button class="g" id="signup">Create account</button>
     <div class="msg" id="am"></div>
     <p style="margin:10px 0 0"><a href="#" id="forgot" style="color:#c2410c">Forgot password?</a></p>
+    <p class="hide" id="rsw" style="margin:10px 0 0"><a href="#" id="resend" style="color:#c2410c">Resend confirmation email</a></p>
     <p class="hide" id="nl" style="margin:10px 0 0"><a href="#" id="tonew" style="color:#c2410c">New business? Create account</a></p>
   </div>
 </main></div>
 
 <div id="reset" class="hide"><main>
-  <h1>FlameBook <small>v24</small></h1>
+  <h1>FlameBook <small>v25</small></h1>
   <div class="card"><strong>Set a new password</strong>
     <input id="np" type="password" placeholder="New password (min 6 characters)" autocomplete="new-password">
     <button id="npsave">Save password</button>
@@ -68,7 +71,7 @@
 <div id="home" class="hide">
   <header><button id="mb" aria-label="Menu">&#9776;</button><div id="ttl" class="one">Dashboard</div><div id="bn2" class="one"></div></header>
   <div id="scrim" class="hide"></div>
-  <nav id="drawer"><div class="top">FlameBook<br><small>v24</small></div></nav>
+  <nav id="drawer"><div class="top">FlameBook<br><small>v25</small></div></nav>
   <main>
     <section id="s_dash" class="scr on">
       <div class="seg"><button id="rt" class="on">Today</button><button id="rm">This month</button></div>
@@ -113,13 +116,24 @@
       <div class="card"><strong class="one">Account</strong>
         <div class="row"><span class="one">Business</span><strong class="one" id="sb"></strong></div>
         <div class="row"><span class="one">Login email</span><strong class="one" id="se"></strong></div>
-        <div class="row"><span class="one">Version</span><strong>v24</strong></div>
+        <div class="row"><span class="one">Version</span><strong>v25</strong></div>
         <button class="hide" id="inst">Install app on this phone</button>
         <button class="g" id="out">Logout</button></div>
+      <div class="card"><strong class="one">Change login email</strong>
+        <div class="s">A confirmation link is sent to the new address.</div>
+        <input id="ne" type="email" placeholder="New email" autocomplete="email">
+        <button id="nesave">Send confirmation link</button><div class="msg" id="nem"></div></div>
+      <div class="card"><strong class="one">Backup your data</strong>
+        <div class="s">Download customers and entries as files that open in Excel.</div>
+        <button id="bk1">Customers (CSV)</button><button id="bk2">Entries (CSV)</button><div class="msg" id="bkm"></div></div>
+      <div class="card"><strong class="one">Monthly report (PDF)</strong>
+        <input id="pm" type="month">
+        <button id="pdf">Download PDF</button><button class="g hide" id="pshare">Share PDF</button><div class="msg" id="pmsg"></div></div>
     </section>
   </main>
 </div>
 
+<div id="toast" class="hide" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -137,7 +151,11 @@
   /* --------------------------------------------------------------------- */
 
   const $ = (i) => document.getElementById(i);
-  const say = (id, t, ok) => { $(id).textContent = t || ""; $(id).className = "msg" + (ok ? " ok" : ""); };
+  let tt = null;
+  const toast = (t, ok) => { const x = $("toast"); x.textContent = t; x.className = ok ? "t-ok" : "t-bad"; clearTimeout(tt); tt = setTimeout(() => { x.className = "hide"; }, 4500); };
+  const say = (id, t, ok) => { $(id).textContent = t || ""; $(id).className = "msg" + (ok ? " ok" : ""); if (t && !/\.\.\.$/.test(t)) toast(t, ok); };
+  const okMail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  const back = () => location.origin + location.pathname;
   const view = (a) => ["auth", "reset", "home"].forEach((v) => $(v).classList.toggle("hide", v !== a));
   view("auth");
   const seen = () => { try { return localStorage.getItem("fb_seen"); } catch (e) { return null; } };
@@ -184,10 +202,16 @@
   async function load() {
     const { data: s } = await sb.auth.getSession();
     if (!s.session) return view("auth");
-    const { data: b } = await sb.from("businesses").select("id,name").maybeSingle();
+    let { data: b } = await sb.from("businesses").select("id,name").maybeSingle();
+    const nm = s.session.user.user_metadata && s.session.user.user_metadata.business_name;
+    if (!b && nm) {
+      const r = await sb.rpc("create_business", { p_name: nm });
+      if (r.error) { view("auth"); return say("am", "Could not create business: " + r.error.message); }
+      ({ data: b } = await sb.from("businesses").select("id,name").maybeSingle());
+    }
     if (!b) { view("auth"); mode("new"); return say("am", "No business on this login yet. Type your business name and tap Create account."); }
     biz = b; mark(); $("bn2").textContent = b.name; $("sb").textContent = b.name; $("se").textContent = s.session.user.email;
-    view("home"); show("dash"); await initProducts(); await list();
+    view("home"); show("dash"); if (!$("pm").value) $("pm").value = today().slice(0, 7); await initProducts(); await list();
   }
 
   async function initProducts() {
@@ -346,7 +370,7 @@
         if (!confirm("Cancel this entry?")) return;
         const { error } = await sb.from("entries").update({ void: true }).eq("id", e.id);
         if (error) return say("emsg", "Could not cancel: " + error.message);
-        await loadEnts(); draw(); dash(); stmt(c);
+        toast("Entry cancelled.", true); await loadEnts(); draw(); dash(); stmt(c);
       }));
       box.appendChild(r);
     });
@@ -376,19 +400,29 @@
   $("login").onclick = async () => {
     say("am", "Logging in...", true);
     const { error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
-    if (error) return say("am", "Login error: " + error.message);
+    if (error) {
+      if (/not confirmed/i.test(error.message)) { $("rsw").classList.remove("hide"); return say("am", "Email not confirmed yet. Open the link we sent, or tap Resend confirmation email."); }
+      return say("am", "Login error: " + error.message);
+    }
     say("am", ""); load();
   };
 
   $("signup").onclick = async () => {
     const n = $("bn").value.trim(), e = $("em").value.trim(), p = $("pw").value;
     if (!n || !e || !p) return say("am", "Fill in business name, email and password.");
+    if (!okMail(e)) return say("am", "This email does not look right. Please check it.");
+    if (p.length < 6) return say("am", "Use at least 6 characters for the password.");
     say("am", "Creating...", true);
-    const { data, error } = await sb.auth.signUp({ email: e, password: p });
+    const { data, error } = await sb.auth.signUp({ email: e, password: p, options: { data: { business_name: n }, emailRedirectTo: back() } });
     if (error) {
       const r = await sb.auth.signInWithPassword({ email: e, password: p });
       if (r.error) return say("am", "Could not create account: " + error.message);
-    } else if (!data.session) return say("am", "Check your email to confirm, then tap Login.", true);
+    } else if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      return say("am", "This email already has an account. Tap Login, or use Forgot password.");
+    } else if (!data.session) {
+      $("rsw").classList.remove("hide");
+      return say("am", "We sent a confirmation link to " + e + ". Open it to finish creating your account.", true);
+    }
     const { data: ex } = await sb.from("businesses").select("id").maybeSingle();
     if (!ex) { const r = await sb.rpc("create_business", { p_name: n }); if (r.error) return say("am", "Could not create business: " + r.error.message); }
     say("am", ""); load();
@@ -411,6 +445,112 @@
     recovery = false; history.replaceState(null, "", location.pathname); $("np").value = ""; say("nm", ""); load();
   };
   sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") { recovery = true; view("reset"); } });
+
+  /* ---- resend confirmation / change email ---- */
+  $("resend").onclick = async (ev) => {
+    ev.preventDefault();
+    const em = $("em").value.trim(); if (!okMail(em)) return say("am", "Type your email in the Email box first.");
+    say("am", "Sending...", true);
+    const { error } = await sb.auth.resend({ type: "signup", email: em, options: { emailRedirectTo: back() } });
+    if (error) return say("am", "Could not send: " + error.message);
+    say("am", "Confirmation link sent again to " + em + ".", true);
+  };
+  $("nesave").onclick = async () => {
+    const v = $("ne").value.trim();
+    if (!okMail(v)) return say("nem", "Type a valid new email.");
+    say("nem", "Sending...", true);
+    const { error } = await sb.auth.updateUser({ email: v }, { emailRedirectTo: back() });
+    if (error) return say("nem", "Could not change email: " + error.message);
+    $("ne").value = "";
+    say("nem", "Confirmation link sent to " + v + ". Open it to finish. Until then, log in with your old email.", true);
+  };
+
+  /* ---- backup (CSV) ---- */
+  const csvCell = (v) => {
+    if (v === null || v === undefined) return "";
+    if (typeof v === "string" && /^[=@]|^[+\-]\D/.test(v)) v = "'" + v;
+    v = String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  };
+  const saveBlob = (blob, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
+  const saveCsv = (name, t) => saveBlob(new Blob(["\ufeff" + t.map((r) => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }), name);
+  const rateOf = (c, p) => { const r = c.customer_rates.find((x) => x.product_id === p.id); return r ? Number(r.rate) : ""; };
+  $("bk1").onclick = () => {
+    if (!biz) return;
+    const t = [["Name", "Phone", "Type", "Opening balance (Rs)", "Balance now (Rs)", ...products.map((p) => "Rate " + p.name + " (Rs)")]];
+    rows.forEach((c) => t.push([c.name, c.phone || "", c.kind === "domestic" ? "Domestic" : "Restaurant", Number(c.opening_balance || 0), Math.round(balOf(c)), ...products.map((p) => rateOf(c, p))]));
+    saveCsv("flamebook-customers-" + today() + ".csv", t);
+    say("bkm", "Customers file downloaded (" + rows.length + " customers).", true);
+  };
+  $("bk2").onclick = () => {
+    if (!biz) return;
+    const t = [["Date", "Customer", ...products.flatMap((p) => [short(p) + " out", short(p) + " back", short(p) + " rate"]), "Bill (Rs)", "Cash (Rs)", "Status"]];
+    ents.slice().reverse().forEach((e) => {
+      const c = rows.find((x) => x.id === e.customer_id);
+      t.push([e.entry_date, c ? c.name : "", ...products.flatMap((p) => { const l = e.entry_lines.find((x) => x.product_id === p.id); return l ? [l.delivered, l.returned, Number(l.rate)] : ["", "", ""]; }),
+        Math.round(amt(e)), Number(e.cash), e.void ? "Cancelled" : "Active"]);
+    });
+    saveCsv("flamebook-entries-" + today() + ".csv", t);
+    say("bkm", "Entries file downloaded (" + ents.length + " entries).", true);
+  };
+
+  /* ---- monthly report (PDF) ---- */
+  const loadJs = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("Could not load the PDF tool. Check your internet and try again.")); document.head.appendChild(s); });
+  async function makePdf() {
+    const ym = $("pm").value;
+    if (!/^\d{4}-\d{2}$/.test(ym)) throw new Error("Choose a month first.");
+    if (!window.jspdf) await loadJs("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
+    const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+    const upto = live().filter((e) => e.entry_date <= ym + "-31"), mon = upto.filter((e) => e.entry_date.slice(0, 7) === ym);
+    const balAt = (c) => Number(c.opening_balance || 0) + upto.filter((e) => e.customer_id === c.id).reduce((t, e) => t + amt(e) - Number(e.cash), 0);
+    const label = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    let y = 18;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.text("FlameBook - Monthly report", 14, y); y += 8;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(12); doc.text(doc.splitTextToSize(biz.name + "  |  " + label, 180)[0], 14, y); y += 6;
+    doc.setFontSize(9); doc.setTextColor(110); doc.text("Created " + today(), 14, y); doc.setTextColor(0); y += 10;
+    const kv = (k, v) => { doc.setFontSize(11); doc.text(k, 14, y); doc.text(v, 196, y, { align: "right" }); y += 6.5; };
+    kv("Sales", rs(mon.reduce((s, e) => s + amt(e), 0)));
+    kv("Cash received", rs(mon.reduce((s, e) => s + Number(e.cash), 0)));
+    kv("Total credit owed (end of month)", rs(rows.reduce((s, c) => s + balAt(c), 0)));
+    let kg = 0;
+    products.forEach((p) => { let d = 0; mon.forEach((e) => e.entry_lines.forEach((l) => { if (l.product_id === p.id) d += l.delivered; })); kg += d * kgOf(p); kv(short(p) + " delivered", String(d)); });
+    if (products.some((p) => kgOf(p))) kv("Gas weight delivered", Math.round(kg).toLocaleString("en-US") + " kg");
+    products.forEach((p) => { let d = 0, r = 0; upto.forEach((e) => e.entry_lines.forEach((l) => { if (l.product_id === p.id) { d += l.delivered; r += l.returned; } })); kv(short(p) + " empties pending (end of month)", String(d - r)); });
+    y += 6;
+    const head = () => {
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+      doc.text("Customer", 14, y); doc.text("Bill this month", 120, y, { align: "right" }); doc.text("Cash this month", 160, y, { align: "right" }); doc.text("Balance", 196, y, { align: "right" });
+      doc.setFont("helvetica", "normal"); y += 2; doc.line(14, y, 196, y); y += 5.5;
+    };
+    head();
+    let n = 0;
+    rows.forEach((c) => {
+      const mine = mon.filter((e) => e.customer_id === c.id), bal = balAt(c);
+      if (!mine.length && Math.round(bal) === 0) return;
+      if (y > 282) { doc.addPage(); y = 18; head(); }
+      doc.setFontSize(10);
+      doc.text(doc.splitTextToSize(c.name, 70)[0], 14, y);
+      doc.text(rs(mine.reduce((s, e) => s + amt(e), 0)), 120, y, { align: "right" });
+      doc.text(rs(mine.reduce((s, e) => s + Number(e.cash), 0)), 160, y, { align: "right" });
+      doc.text(rs(bal), 196, y, { align: "right" }); y += 6; n++;
+    });
+    if (!n) { doc.setFontSize(10); doc.text("No activity or balances for this month.", 14, y); }
+    return { doc, name: "FlameBook-report-" + ym + ".pdf" };
+  }
+  $("pdf").onclick = async () => {
+    say("pmsg", "Making PDF...", true);
+    try { const { doc, name } = await makePdf(); doc.save(name); say("pmsg", "PDF downloaded: " + name, true); }
+    catch (e) { say("pmsg", e.message); }
+  };
+  try { if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File(["x"], "a.pdf", { type: "application/pdf" })] })) $("pshare").classList.remove("hide"); } catch (e) {}
+  $("pshare").onclick = async () => {
+    say("pmsg", "Making PDF...", true);
+    try {
+      const { doc, name } = await makePdf();
+      const f = new File([doc.output("blob")], name, { type: "application/pdf" });
+      await navigator.share({ files: [f], title: name });
+      say("pmsg", "PDF ready to send.", true);
+    } catch (e) { if (e && e.name === "AbortError") say("pmsg", ""); else say("pmsg", (e && e.message) || "Could not share."); }
+  };
 
   $("out").onclick = async () => { await sb.auth.signOut(); biz = null; branch = null; mode("login"); view("auth"); };
   $("tonew").onclick = (e) => { e.preventDefault(); mode("new"); };
