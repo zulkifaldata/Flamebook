@@ -63,7 +63,7 @@
 </head>
 <body>
 <div id="auth" class="hide"><main>
-  <h1>FlameBook <small>v27</small></h1>
+  <h1>FlameBook <small>v28</small></h1>
   <div class="card">
     <input id="bn" placeholder="Business name (for a new account)">
     <input id="em" type="email" placeholder="Email" autocomplete="username">
@@ -77,7 +77,7 @@
 </main></div>
 
 <div id="reset" class="hide"><main>
-  <h1>FlameBook <small>v27</small></h1>
+  <h1>FlameBook <small>v28</small></h1>
   <div class="card"><strong>Set a new password</strong>
     <input id="np" type="password" placeholder="New password (min 6 characters)" autocomplete="new-password">
     <button id="npsave">Save password</button>
@@ -87,7 +87,7 @@
 <div id="home" class="hide">
   <header><button id="mb" aria-label="Menu">&#9776;</button><div id="ttl" class="one">Dashboard</div><div id="bn2" class="one"></div></header>
   <div id="scrim" class="hide"></div>
-  <nav id="drawer"><div class="top">FlameBook<br><small>v27</small></div></nav>
+  <nav id="drawer"><div class="top">FlameBook<br><small>v28</small></div></nav>
   <main>
     <section id="s_dash" class="scr on">
       <div class="seg"><button id="rt" class="on">Today</button><button id="rm">This month</button></div>
@@ -146,7 +146,7 @@
       <div class="card"><strong class="one">Account</strong>
         <div class="row"><span class="one">Business</span><strong class="one" id="sb"></strong></div>
         <div class="row"><span class="one">Login email</span><strong class="one" id="se"></strong></div>
-        <div class="row"><span class="one">Version</span><strong>v27</strong></div>
+        <div class="row"><span class="one">Version</span><strong>v28</strong></div>
         <button class="hide" id="inst">Install app on this phone</button>
         <button class="g" id="out">Logout</button></div>
       <div class="card"><strong class="one">Change login email</strong>
@@ -447,7 +447,26 @@
     const bl = document.createElement("div"); balEl(bl, balOf(c)); box.appendChild(bl);
     const b1 = document.createElement("button"); b1.className = "big pay"; b1.textContent = "\ud83d\udcb5 Receive payment"; b1.onclick = () => openPay(c.id);
     const b2 = document.createElement("button"); b2.className = "big"; b2.textContent = "\u2795 New entry (cylinders)"; b2.onclick = () => openEntry(c.id);
-    box.append(b1, b2);
+    const b3 = document.createElement("button"); b3.className = "big g"; b3.textContent = "\ud83d\udcc4 Monthly statement (PDF)";
+    const sp = document.createElement("div"); sp.className = "hide"; sp.style.marginTop = "6px";
+    const mi = document.createElement("input"); mi.type = "month"; mi.value = today().slice(0, 7);
+    const d1 = document.createElement("button"); d1.textContent = "Download PDF";
+    const d2 = document.createElement("button"); d2.className = "pay"; d2.textContent = "Share on WhatsApp";
+    const sm = document.createElement("div"); sm.className = "msg";
+    sp.append(mi, d1, d2, sm); b3.onclick = () => sp.classList.toggle("hide");
+    const run = async (share) => {
+      sm.textContent = "Making PDF..."; sm.className = "msg ok";
+      try {
+        const { doc, name } = await makeStmt(c, mi.value);
+        if (share && navigator.canShare) {
+          const f = new File([doc.output("blob")], name, { type: "application/pdf" });
+          if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); sm.textContent = ""; return toast("Statement ready to send.", true); }
+        }
+        doc.save(name); sm.textContent = ""; toast("Statement downloaded: " + name, true);
+      } catch (e) { if (e && e.name === "AbortError") { sm.textContent = ""; return; } sm.textContent = ""; toast((e && e.message) || "Could not make PDF.", false); }
+    };
+    d1.onclick = () => run(false); d2.onclick = () => run(true);
+    box.append(b1, b2, b3, sp);
     const hh = document.createElement("strong"); hh.style.cssText = "display:block;margin-top:14px"; hh.textContent = "History"; box.appendChild(hh);
     const o = document.createElement("div"); o.className = "s"; o.textContent = "Old balance before FlameBook: " + rs(c.opening_balance || 0); box.appendChild(o);
     ents.filter((e) => e.customer_id === c.id).forEach((e) => {
@@ -626,6 +645,60 @@
     });
     if (!n) { doc.setFontSize(10); doc.text("No activity or balances for this month.", 14, y); }
     return { doc, name: "FlameBook-report-" + ym + ".pdf" };
+  }
+  async function makeStmt(c, ym) {
+    if (!/^\d{4}-\d{2}$/.test(ym || "")) throw new Error("Choose a month first.");
+    if (!window.jspdf) await loadJs("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
+    const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+    const mine = live(c.id).slice().sort((a, b) => a.entry_date < b.entry_date ? -1 : a.entry_date > b.entry_date ? 1 : (a.created_at < b.created_at ? -1 : 1));
+    const before = mine.filter((e) => e.entry_date < ym + "-01"), mon = mine.filter((e) => e.entry_date.slice(0, 7) === ym);
+    const open = Number(c.opening_balance || 0) + before.reduce((t, e) => t + amt(e) - Number(e.cash), 0);
+    const label = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    const red = [185, 28, 28], green = [21, 128, 61], orange = [194, 65, 12];
+    let y = 16;
+    doc.setFillColor(232, 89, 12); doc.rect(0, 0, 210, 28, "F");
+    doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.text(doc.splitTextToSize(biz.name, 120)[0], 14, y);
+    doc.setFontSize(11); doc.setFont("helvetica", "normal"); doc.text("Monthly statement", 196, y, { align: "right" }); doc.text(label, 196, y + 6, { align: "right" });
+    doc.setTextColor(0); y = 40;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text(doc.splitTextToSize(c.name, 180)[0], 14, y); y += 6;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(110);
+    doc.text([c.phone, c.kind === "domestic" ? "Domestic" : "Restaurant / business"].filter(Boolean).join("  |  "), 14, y); doc.setTextColor(0); y += 10;
+    const kv = (k, v, col) => { doc.setFontSize(11); doc.text(k, 14, y); if (col) doc.setTextColor(...col); doc.setFont("helvetica", "bold"); doc.text(v, 196, y, { align: "right" }); doc.setFont("helvetica", "normal"); doc.setTextColor(0); y += 7; };
+    const bill = mon.reduce((t, e) => t + amt(e), 0), paid = mon.reduce((t, e) => t + Number(e.cash), 0), close = open + bill - paid;
+    kv("Balance at start of " + label, rs(open), open > 0 ? red : green);
+    kv("Gas supplied this month", rs(bill));
+    kv("Payments received this month", rs(paid), green);
+    y += 2;
+    const head = () => {
+      doc.setFillColor(243, 244, 246); doc.rect(14, y - 5, 182, 8, "F");
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+      doc.text("Date", 16, y); doc.text("Details", 40, y); doc.text("Bill", 132, y, { align: "right" }); doc.text("Paid", 162, y, { align: "right" }); doc.text("Balance", 194, y, { align: "right" });
+      doc.setFont("helvetica", "normal"); y += 8;
+    };
+    head();
+    let run = open;
+    if (!mon.length) { doc.setFontSize(10); doc.text("No deliveries or payments in this month.", 16, y); y += 7; }
+    mon.forEach((e) => {
+      if (y > 268) { doc.addPage(); y = 18; head(); }
+      const b = amt(e), p = Number(e.cash); run += b - p;
+      const det = e.entry_lines.filter((l) => l.delivered || l.returned).map((l) => { const pr = products.find((x) => x.id === l.product_id); return (pr ? short(pr) : "?") + " x" + l.delivered + (l.returned ? " (empty back " + l.returned + ")" : ""); }).join(", ") || (p ? "Payment received" : "-");
+      const d = e.entry_date.slice(8, 10) + "-" + e.entry_date.slice(5, 7) + "-" + e.entry_date.slice(0, 4);
+      doc.setFontSize(10); doc.text(d, 16, y); doc.text(doc.splitTextToSize(det, 78)[0], 40, y);
+      doc.text(b ? rs(b) : "-", 132, y, { align: "right" }); doc.setTextColor(...green); doc.text(p ? rs(p) : "-", 162, y, { align: "right" }); doc.setTextColor(0);
+      doc.text(rs(run), 194, y, { align: "right" }); doc.setDrawColor(230); doc.line(14, y + 2.5, 196, y + 2.5); y += 7;
+    });
+    y += 4;
+    let out = 0, back = 0; mon.forEach((e) => e.entry_lines.forEach((l) => { out += l.delivered; back += l.returned; }));
+    let dAll = 0, rAll = 0; mine.filter((e) => e.entry_date <= ym + "-31").forEach((e) => e.entry_lines.forEach((l) => { dAll += l.delivered; rAll += l.returned; }));
+    doc.setFontSize(10); doc.setTextColor(80); doc.text("Cylinders this month: " + out + " delivered, " + back + " empties returned. Empties still with customer: " + (dAll - rAll) + ".", 14, y); doc.setTextColor(0); y += 10;
+    if (y > 262) { doc.addPage(); y = 20; }
+    const col = Math.round(close) > 0 ? red : green;
+    doc.setDrawColor(...col); doc.setLineWidth(0.8); doc.roundedRect(14, y, 182, 20, 3, 3);
+    doc.setTextColor(...col); doc.setFont("helvetica", "bold"); doc.setFontSize(13);
+    doc.text(Math.round(close) > 0 ? "Balance to pay (end of " + label + ")" : Math.round(close) < 0 ? "Advance paid (end of " + label + ")" : "Fully paid (end of " + label + ")", 20, y + 12.5);
+    doc.setFontSize(18); doc.text(rs(Math.abs(close)), 190, y + 13, { align: "right" });
+    doc.setTextColor(...orange); doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text("Made with FlameBook  |  " + today(), 14, 287); doc.setTextColor(0);
+    return { doc, name: "Statement-" + c.name.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + ym + ".pdf" };
   }
   $("pdf").onclick = async () => {
     say("pmsg", "Making PDF...", true);
