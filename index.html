@@ -43,11 +43,16 @@
   .tag{display:inline-block;font-size:12px;background:#fef3c7;color:#92400e;border-radius:6px;padding:2px 8px;margin-left:6px}
   #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;max-width:92%;width:max-content;padding:12px 16px;border-radius:12px;color:#fff;font-size:15px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.25)}
   #toast.t-ok{background:#15803d}#toast.t-bad{background:#b91c1c}
+  .bal{font-size:20px;font-weight:800;margin:4px 0}.bal.due{color:#b91c1c}.bal.paid{color:#15803d}
+  .big{display:block;width:100%;margin:8px 0 0;padding:15px;font-size:18px;font-weight:700}
+  .pay{background:#15803d}
+  .cname{background:none;color:#c2410c;padding:0;margin:0;font-size:18px;font-weight:700;text-align:left;text-decoration:underline;max-width:100%}
+  .pv{font-size:16px;margin:6px 0}
 </style>
 </head>
 <body>
 <div id="auth" class="hide"><main>
-  <h1>FlameBook <small>v25</small></h1>
+  <h1>FlameBook <small>v26</small></h1>
   <div class="card">
     <input id="bn" placeholder="Business name (for a new account)">
     <input id="em" type="email" placeholder="Email" autocomplete="username">
@@ -61,7 +66,7 @@
 </main></div>
 
 <div id="reset" class="hide"><main>
-  <h1>FlameBook <small>v25</small></h1>
+  <h1>FlameBook <small>v26</small></h1>
   <div class="card"><strong>Set a new password</strong>
     <input id="np" type="password" placeholder="New password (min 6 characters)" autocomplete="new-password">
     <button id="npsave">Save password</button>
@@ -71,7 +76,7 @@
 <div id="home" class="hide">
   <header><button id="mb" aria-label="Menu">&#9776;</button><div id="ttl" class="one">Dashboard</div><div id="bn2" class="one"></div></header>
   <div id="scrim" class="hide"></div>
-  <nav id="drawer"><div class="top">FlameBook<br><small>v25</small></div></nav>
+  <nav id="drawer"><div class="top">FlameBook<br><small>v26</small></div></nav>
   <main>
     <section id="s_dash" class="scr on">
       <div class="seg"><button id="rt" class="on">Today</button><button id="rm">This month</button></div>
@@ -82,10 +87,24 @@
     <section id="s_entry" class="scr">
       <div class="card"><strong class="one">New entry</strong>
         <select id="ec"></select>
+        <div id="ebal" class="bal"></div>
         <input id="ed" type="date">
         <div id="el"></div>
-        <input id="ecash" type="number" inputmode="decimal" placeholder="Cash received (Rs)">
+        <input id="ecash" type="number" inputmode="decimal" placeholder="Cash received now (Rs) - leave empty if none">
         <button id="esave">Save entry</button><div class="msg" id="emsg"></div></div>
+    </section>
+
+    <section id="s_pay" class="scr">
+      <div class="card"><strong class="one">Receive payment</strong>
+        <div class="s">Customer</div>
+        <select id="pc"></select>
+        <div id="pbal" class="bal"></div>
+        <div class="s">Amount received (Rs)</div>
+        <input id="pamt" type="number" inputmode="decimal" placeholder="Example: 25000">
+        <div id="pnew" class="pv"></div>
+        <div class="s">Date</div>
+        <input id="pd" type="date">
+        <button id="psave" class="big pay">Save payment</button><div class="msg" id="pmsg2"></div></div>
     </section>
 
     <section id="s_cust" class="scr">
@@ -94,7 +113,7 @@
         <input id="cp" type="tel" placeholder="Phone (optional)">
         <select id="ck"><option value="restaurant">Restaurant / business</option><option value="domestic">Domestic</option></select>
         <div id="rates"></div>
-        <input id="cb" type="number" inputmode="decimal" placeholder="Opening balance owed (Rs)">
+        <input id="cb" type="number" inputmode="decimal" placeholder="Old balance before FlameBook (Rs)">
         <button id="save">Add customer</button><button class="g hide" id="cancel">Cancel</button>
         <div class="msg" id="hm"></div></div>
       <div class="card"><strong class="one">Customers <span id="cc"></span></strong>
@@ -102,7 +121,7 @@
     </section>
 
     <section id="s_stmt" class="scr">
-      <div class="card"><strong class="one">Customer statement</strong>
+      <div class="card"><div class="s">Choose customer</div>
         <select id="sc"></select></div>
       <div class="card" id="sbox"></div>
     </section>
@@ -116,7 +135,7 @@
       <div class="card"><strong class="one">Account</strong>
         <div class="row"><span class="one">Business</span><strong class="one" id="sb"></strong></div>
         <div class="row"><span class="one">Login email</span><strong class="one" id="se"></strong></div>
-        <div class="row"><span class="one">Version</span><strong>v25</strong></div>
+        <div class="row"><span class="one">Version</span><strong>v26</strong></div>
         <button class="hide" id="inst">Install app on this phone</button>
         <button class="g" id="out">Logout</button></div>
       <div class="card"><strong class="one">Change login email</strong>
@@ -175,7 +194,7 @@
   $("inst").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("inst").classList.add("hide"); };
 
   /* ---- side menu ---- */
-  const titles = { dash: "Dashboard", entry: "New entry", cust: "Customers", stmt: "Statements", plans: "Plans & payment", set: "Settings" };
+  const titles = { dash: "Dashboard", entry: "New entry", pay: "Receive payment", cust: "Customers", stmt: "Customer page", plans: "Plans & payment", set: "Settings" };
   const closeMenu = () => { $("drawer").classList.remove("open"); $("scrim").classList.add("hide"); };
   Object.keys(titles).forEach((k) => { const b = document.createElement("button"); b.className = "mi"; b.dataset.s = k; b.textContent = titles[k]; b.onclick = () => show(k); $("drawer").appendChild(b); });
   $("mb").onclick = () => { $("drawer").classList.add("open"); $("scrim").classList.remove("hide"); };
@@ -195,6 +214,11 @@
   const live = (cid) => ents.filter((e) => !e.void && (!cid || e.customer_id === cid));
   const balOf = (c) => Number(c.opening_balance || 0) + live(c.id).reduce((t, e) => t + amt(e) - Number(e.cash), 0);
   const short = (p) => p.name.split(" ")[0];
+  const balTxt = (n) => Math.round(n) > 0 ? "Balance: " + rs(n) : Math.round(n) < 0 ? "Advance paid: " + rs(-n) : "Paid \u2713";
+  const balEl = (el, n) => { el.textContent = balTxt(n); el.className = "bal " + (Math.round(n) > 0 ? "due" : "paid"); };
+  const openCust = (id) => { $("sc").value = id; show("stmt"); stmtFor(); };
+  const openPay = (id) => { if (id) $("pc").value = id; $("pamt").value = ""; $("pd").value = today(); say("pmsg2", ""); show("pay"); payInfo(); setTimeout(() => $("pamt").focus(), 50); };
+  const openEntry = (id) => { if (id) $("ec").value = id; fillRates(); show("entry"); };
   const kgOf = (p) => { const m = /(\d+(?:\.\d+)?)\s*kg/i.exec(p.name); return m ? Number(m[1]) : 0; };
   const line = (box, k, v) => { const r = document.createElement("div"), a = document.createElement("span"), b = document.createElement("strong"); r.className = "row"; a.className = "one"; a.textContent = k; b.textContent = v; r.append(a, b); box.appendChild(r); };
 
@@ -241,7 +265,7 @@
       : new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" });
     line(box, "Sales", rs(L.reduce((s, e) => s + amt(e), 0)));
     line(box, "Cash received", rs(L.reduce((s, e) => s + Number(e.cash), 0)));
-    line(box, "Total credit owed", rs(rows.reduce((s, c) => s + balOf(c), 0)));
+    line(box, "Total balance (all customers)", rs(rows.reduce((s, c) => s + balOf(c), 0)));
     let kg = 0;
     products.forEach((p) => {
       let d = 0; L.forEach((e) => e.entry_lines.forEach((l) => { if (l.product_id === p.id) d += l.delivered; }));
@@ -263,10 +287,13 @@
     $("cl").innerHTML = ""; $("cc").textContent = "(" + f.length + ")";
     f.forEach((c) => {
       const li = document.createElement("li"), a = document.createElement("div"), b = document.createElement("div");
-      a.textContent = c.name + (c.phone ? "  -  " + c.phone : ""); b.className = "s";
+      const nb = document.createElement("button"); nb.className = "cname one"; nb.textContent = c.name; nb.onclick = () => openCust(c.id); a.appendChild(nb);
+      const bl = document.createElement("div"); balEl(bl, balOf(c));
+      b.className = "s";
       const rt = products.map((p) => { const r = c.customer_rates.find((x) => x.product_id === p.id); return r ? short(p) + ": Rs " + r.rate : null; }).filter(Boolean).join("  |  ");
-      b.textContent = [c.kind === "domestic" ? "Domestic" : "Restaurant", rt, "Owed: " + rs(balOf(c))].filter(Boolean).join("  |  ");
-      const bt = document.createElement("div"); bt.append(mk("Statement", () => { $("sc").value = c.id; show("stmt"); stmtFor(); }), mk("Edit", () => edit(c))); li.append(a, b, bt); $("cl").appendChild(li);
+      b.textContent = [c.phone, c.kind === "domestic" ? "Domestic" : "Restaurant", rt].filter(Boolean).join("  |  ");
+      const pb = mk("\ud83d\udcb5 Receive payment", () => openPay(c.id)); pb.className = "pay"; pb.style.cssText = "padding:8px 12px;font-size:15px;margin:6px 6px 0 0";
+      const bt = document.createElement("div"); bt.append(pb, mk("Open", () => openCust(c.id)), mk("Edit", () => edit(c))); li.append(a, bl, b, bt); $("cl").appendChild(li);
     });
   }
 
@@ -322,17 +349,18 @@
   }
 
   function fillCust() {
-    ["ec", "sc"].forEach((id) => {
+    ["ec", "sc", "pc"].forEach((id) => {
       const keep = $(id).value; $(id).innerHTML = "";
       rows.forEach((c) => { const o = document.createElement("option"); o.value = c.id; o.textContent = c.name; $(id).appendChild(o); });
       if (keep) $(id).value = keep;
     });
-    fillRates(); stmtFor();
+    fillRates(); stmtFor(); payInfo();
   }
 
   function fillRates() {
     const c = rows.find((x) => x.id === $("ec").value);
     products.forEach((p) => { const i = $("ep_" + p.id); if (i) { const r = c && c.customer_rates.find((x) => x.product_id === p.id); i.value = r ? r.rate : ""; } });
+    if (c) balEl($("ebal"), balOf(c)); else $("ebal").textContent = "";
   }
   $("ec").onchange = fillRates;
 
@@ -350,7 +378,29 @@
     const { error: e2 } = await sb.from("entry_lines").insert(lines.map((l) => ({ ...l, entry_id: data.id })));
     if (e2) { await sb.from("entries").delete().eq("id", data.id); return say("emsg", "Could not save: " + e2.message); }
     products.forEach((p) => { $("ed_" + p.id).value = ""; $("er_" + p.id).value = ""; }); $("ecash").value = "";
-    say("emsg", "Entry saved. Balance and dashboard are updated.", true); await loadEnts(); draw(); dash(); stmtFor();
+    say("emsg", "Entry saved. Balance and dashboard are updated.", true); await loadEnts(); draw(); dash(); stmtFor(); fillRates(); payInfo();
+  };
+
+  /* ---- receive payment ---- */
+  function payInfo() {
+    const c = rows.find((x) => x.id === $("pc").value);
+    if (!c) { $("pbal").textContent = "Add a customer first."; $("pnew").textContent = ""; return; }
+    const b = balOf(c); balEl($("pbal"), b);
+    const a = Number($("pamt").value || 0);
+    if (a > 0 && !isNaN(a)) { $("pnew").innerHTML = ""; const s = document.createElement("strong"); s.textContent = "After this payment: " + balTxt(b - a); $("pnew").appendChild(s); }
+    else $("pnew").textContent = "";
+  }
+  $("pc").onchange = payInfo; $("pamt").oninput = payInfo;
+  $("psave").onclick = async () => {
+    const cid = $("pc").value; if (!cid) return say("pmsg2", "Add a customer first.");
+    const a = Number($("pamt").value || 0);
+    if (isNaN(a) || a <= 0) return say("pmsg2", "Type the amount received.");
+    const c = rows.find((x) => x.id === cid);
+    say("pmsg2", "Saving...", true);
+    const { error } = await sb.from("entries").insert({ business_id: biz.id, customer_id: cid, entry_date: $("pd").value || today(), cash: a });
+    if (error) return say("pmsg2", "Could not save: " + error.message);
+    $("pamt").value = ""; await loadEnts(); draw(); dash(); stmtFor(); fillRates(); payInfo();
+    say("pmsg2", "Payment saved: " + rs(a) + " from " + c.name + ". " + balTxt(balOf(c)), true);
   };
 
   /* ---- statements ---- */
@@ -358,19 +408,26 @@
   function stmt(c) {
     const box = $("sbox"); box.innerHTML = "";
     if (!c) { box.textContent = "Add a customer first."; return; }
-    const h = document.createElement("strong"); h.className = "one"; h.style.display = "block"; h.textContent = c.name + " - balance " + rs(balOf(c)); box.appendChild(h);
-    const o = document.createElement("div"); o.className = "s"; o.textContent = "Opening balance " + rs(c.opening_balance || 0); box.appendChild(o);
+    const h = document.createElement("strong"); h.className = "one"; h.style.cssText = "display:block;font-size:20px"; h.textContent = c.name; box.appendChild(h);
+    if (c.phone) { const ph = document.createElement("div"); ph.className = "s"; ph.textContent = c.phone; box.appendChild(ph); }
+    const bl = document.createElement("div"); balEl(bl, balOf(c)); box.appendChild(bl);
+    const b1 = document.createElement("button"); b1.className = "big pay"; b1.textContent = "\ud83d\udcb5 Receive payment"; b1.onclick = () => openPay(c.id);
+    const b2 = document.createElement("button"); b2.className = "big"; b2.textContent = "\u2795 New entry (cylinders)"; b2.onclick = () => openEntry(c.id);
+    box.append(b1, b2);
+    const hh = document.createElement("strong"); hh.style.cssText = "display:block;margin-top:14px"; hh.textContent = "History"; box.appendChild(hh);
+    const o = document.createElement("div"); o.className = "s"; o.textContent = "Old balance before FlameBook: " + rs(c.opening_balance || 0); box.appendChild(o);
     ents.filter((e) => e.customer_id === c.id).forEach((e) => {
       const r = document.createElement("div"); r.className = "row";
       const lines = e.entry_lines.filter((l) => l.delivered || l.returned).map((l) => { const p = products.find((x) => x.id === l.product_id); return (p ? short(p) : "?") + " out " + l.delivered + " back " + l.returned; }).join(", ");
       const t = document.createElement("span"); t.style.fontSize = "14px";
-      t.textContent = e.entry_date + ": " + (lines || "no cylinders") + " | bill " + rs(amt(e)) + " | cash " + rs(e.cash) + (e.void ? " | CANCELLED" : "");
+      t.textContent = !lines && !amt(e) ? e.entry_date + ": Payment received " + rs(e.cash) + (e.void ? " | CANCELLED" : "")
+        : e.entry_date + ": " + (lines || "no cylinders") + " | bill " + rs(amt(e)) + " | cash " + rs(e.cash) + (e.void ? " | CANCELLED" : "");
       r.appendChild(t);
       if (!e.void) r.appendChild(mk("Cancel", async () => {
         if (!confirm("Cancel this entry?")) return;
         const { error } = await sb.from("entries").update({ void: true }).eq("id", e.id);
         if (error) return say("emsg", "Could not cancel: " + error.message);
-        toast("Entry cancelled.", true); await loadEnts(); draw(); dash(); stmt(c);
+        toast("Entry cancelled.", true); await loadEnts(); draw(); dash(); stmt(c); fillRates(); payInfo();
       }));
       box.appendChild(r);
     });
@@ -510,7 +567,7 @@
     const kv = (k, v) => { doc.setFontSize(11); doc.text(k, 14, y); doc.text(v, 196, y, { align: "right" }); y += 6.5; };
     kv("Sales", rs(mon.reduce((s, e) => s + amt(e), 0)));
     kv("Cash received", rs(mon.reduce((s, e) => s + Number(e.cash), 0)));
-    kv("Total credit owed (end of month)", rs(rows.reduce((s, c) => s + balAt(c), 0)));
+    kv("Total balance of all customers (end of month)", rs(rows.reduce((s, c) => s + balAt(c), 0)));
     let kg = 0;
     products.forEach((p) => { let d = 0; mon.forEach((e) => e.entry_lines.forEach((l) => { if (l.product_id === p.id) d += l.delivered; })); kg += d * kgOf(p); kv(short(p) + " delivered", String(d)); });
     if (products.some((p) => kgOf(p))) kv("Gas weight delivered", Math.round(kg).toLocaleString("en-US") + " kg");
