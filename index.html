@@ -48,11 +48,22 @@
   .pay{background:#15803d}
   .cname{background:none;color:#c2410c;padding:0;margin:0;font-size:18px;font-weight:700;text-align:left;text-decoration:underline;max-width:100%}
   .pv{font-size:16px;margin:6px 0}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .tile{border-radius:14px;padding:12px;color:#fff;min-width:0;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .tile .k{font-size:13px;opacity:.95}.tile .v{font-size:22px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .h{font-size:12px;opacity:.9;margin-top:2px}
+  .t-sale{background:linear-gradient(135deg,#f97316,#c2410c)}.t-cash{background:linear-gradient(135deg,#22c55e,#15803d)}
+  .t-due{background:linear-gradient(135deg,#ef4444,#b91c1c)}.t-gas{background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
+  .t-wide{grid-column:1/-1}
+  .qa{display:flex;gap:10px;margin-bottom:12px}.qa button{flex:1;margin:0;padding:14px 8px;font-size:16px;font-weight:700}
+  .row span.chip{flex:none}.chip{display:inline-block;white-space:nowrap;min-width:44px;text-align:center;border-radius:20px;padding:4px 10px;font-weight:700;font-size:15px}
+  .c-ok{background:#dcfce7;color:#15803d}.c-warn{background:#fef3c7;color:#b45309}.c-bad{background:#fee2e2;color:#b91c1c}.c-n{background:#eef2ff;color:#3730a3}
+  .who{background:none;color:#1b1f24;padding:0;margin:0;font-size:15px;text-align:left;font-weight:600}
 </style>
 </head>
 <body>
 <div id="auth" class="hide"><main>
-  <h1>FlameBook <small>v26</small></h1>
+  <h1>FlameBook <small>v27</small></h1>
   <div class="card">
     <input id="bn" placeholder="Business name (for a new account)">
     <input id="em" type="email" placeholder="Email" autocomplete="username">
@@ -66,7 +77,7 @@
 </main></div>
 
 <div id="reset" class="hide"><main>
-  <h1>FlameBook <small>v26</small></h1>
+  <h1>FlameBook <small>v27</small></h1>
   <div class="card"><strong>Set a new password</strong>
     <input id="np" type="password" placeholder="New password (min 6 characters)" autocomplete="new-password">
     <button id="npsave">Save password</button>
@@ -76,12 +87,12 @@
 <div id="home" class="hide">
   <header><button id="mb" aria-label="Menu">&#9776;</button><div id="ttl" class="one">Dashboard</div><div id="bn2" class="one"></div></header>
   <div id="scrim" class="hide"></div>
-  <nav id="drawer"><div class="top">FlameBook<br><small>v26</small></div></nav>
+  <nav id="drawer"><div class="top">FlameBook<br><small>v27</small></div></nav>
   <main>
     <section id="s_dash" class="scr on">
       <div class="seg"><button id="rt" class="on">Today</button><button id="rm">This month</button></div>
       <div class="s one" id="dd"></div>
-      <div class="card" id="dash"></div>
+      <div id="dash"></div>
     </section>
 
     <section id="s_entry" class="scr">
@@ -135,7 +146,7 @@
       <div class="card"><strong class="one">Account</strong>
         <div class="row"><span class="one">Business</span><strong class="one" id="sb"></strong></div>
         <div class="row"><span class="one">Login email</span><strong class="one" id="se"></strong></div>
-        <div class="row"><span class="one">Version</span><strong>v26</strong></div>
+        <div class="row"><span class="one">Version</span><strong>v27</strong></div>
         <button class="hide" id="inst">Install app on this phone</button>
         <button class="g" id="out">Logout</button></div>
       <div class="card"><strong class="one">Change login email</strong>
@@ -263,19 +274,42 @@
     const L = live().filter(inR), box = $("dash"); box.innerHTML = "";
     $("dd").textContent = range === "today" ? new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
       : new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    line(box, "Sales", rs(L.reduce((s, e) => s + amt(e), 0)));
-    line(box, "Cash received", rs(L.reduce((s, e) => s + Number(e.cash), 0)));
-    line(box, "Total balance (all customers)", rs(rows.reduce((s, c) => s + balOf(c), 0)));
-    let kg = 0;
-    products.forEach((p) => {
-      let d = 0; L.forEach((e) => e.entry_lines.forEach((l) => { if (l.product_id === p.id) d += l.delivered; }));
-      kg += d * kgOf(p); line(box, short(p) + " delivered", String(d));
-    });
-    if (products.some((p) => kgOf(p))) line(box, "Gas weight delivered", Math.round(kg).toLocaleString("en-US") + " kg");
+    const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt !== undefined) x.textContent = txt; return x; };
+    const sales = L.reduce((s, e) => s + amt(e), 0), cash = L.reduce((s, e) => s + Number(e.cash), 0);
+    const due = rows.reduce((s, c) => s + Math.max(0, balOf(c)), 0), dueN = rows.filter((c) => Math.round(balOf(c)) > 0).length;
+    let kg = 0; const out = products.map((p) => { let d = 0; L.forEach((e) => e.entry_lines.forEach((l) => { if (l.product_id === p.id) d += l.delivered; })); kg += d * kgOf(p); return [p, d]; });
+    const when = range === "today" ? "today" : "this month";
+    const qa = el("div", "qa");
+    const b1 = el("button", "", "\u2795 New entry"); b1.onclick = () => openEntry();
+    const b2 = el("button", "pay", "\ud83d\udcb5 Receive payment"); b2.onclick = () => openPay();
+    qa.append(b1, b2); box.appendChild(qa);
+    const tiles = el("div", "tiles");
+    const tile = (cls, k, v, hint) => { const x = el("div", "tile " + cls); x.append(el("div", "k", k), el("div", "v", v)); if (hint) x.appendChild(el("div", "h", hint)); tiles.appendChild(x); return x; };
+    tile("t-sale", "Sales " + when, rs(sales), L.filter((e) => amt(e) > 0).length + " deliveries");
+    tile("t-cash", "Cash received " + when, rs(cash), sales > 0 ? Math.round(cash * 100 / sales) + "% of sales" : "");
+    const dt = tile("t-due t-wide", "Total balance (all customers)", rs(due), dueN ? dueN + " customers still have to pay" : "Everyone has paid \u2713");
+    if (!dueN) dt.className = "tile t-cash t-wide";
+    if (products.some((p) => kgOf(p))) tile("t-gas t-wide", "Gas delivered " + when, Math.round(kg).toLocaleString("en-US") + " kg");
+    box.appendChild(tiles);
+    const cy = el("div", "card"); cy.appendChild(el("strong", "", "Cylinders"));
     products.forEach((p) => {
       let d = 0, r = 0; live().forEach((e) => e.entry_lines.forEach((l) => { if (l.product_id === p.id) { d += l.delivered; r += l.returned; } }));
-      line(box, short(p) + " empties pending", String(d - r));
+      const pend = d - r, o = out.find((x) => x[0] === p)[1];
+      const row = el("div", "row"); row.append(el("span", "one", p.name));
+      const ch = el("span", ""); ch.style.cssText = "flex:none;display:flex;gap:6px";
+      ch.append(el("span", "chip c-n", o + " out"), el("span", "chip " + (pend > 0 ? "c-warn" : "c-ok"), pend + " empty due"));
+      row.appendChild(ch); cy.appendChild(row);
     });
+    box.appendChild(cy);
+    const top = rows.map((c) => [c, balOf(c)]).filter((x) => Math.round(x[1]) > 0).sort((a, b) => b[1] - a[1]);
+    const tb = el("div", "card"); tb.appendChild(el("strong", "", "Who has to pay"));
+    if (!top.length) tb.appendChild(el("div", "bal paid", "Paid \u2713 Nobody owes money"));
+    top.forEach(([c, b]) => {
+      const row = el("div", "row"); const w = el("button", "who one", c.name); w.onclick = () => openCust(c.id);
+      const s = el("span", ""); s.style.cssText = "flex:1;min-width:0"; s.appendChild(w);
+      row.append(s, el("span", "chip c-bad", rs(b))); tb.appendChild(row);
+    });
+    box.appendChild(tb);
   }
   $("rt").onclick = () => { range = "today"; $("rt").classList.add("on"); $("rm").classList.remove("on"); dash(); };
   $("rm").onclick = () => { range = "month"; $("rm").classList.add("on"); $("rt").classList.remove("on"); dash(); };
